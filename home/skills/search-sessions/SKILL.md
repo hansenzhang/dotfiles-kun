@@ -1,6 +1,6 @@
 ---
 name: search-sessions
-description: Search past Claude Code sessions from every machine. Use when the user asks what was decided, said or found in an earlier session, or the answer may live in a past conversation rather than the repo, or asks how tools, skills or commands were used across sessions.
+description: Search past Claude Code sessions from every machine. Use when the user asks what was decided, said or found in an earlier session, or the answer may live in a past conversation rather than the repo, or asks how tools, skills or commands were used across sessions, or whether an instruction or skill change worked.
 ---
 
 `~/claude-sessions/<host>/` holds every machine's sessions, synced by Syncthing every 15 minutes. `cs` searches the user and assistant prose in them, and the plan-mode plans, ranked by relevance. It does not index tool calls or tool output.
@@ -44,3 +44,19 @@ description: Search past Claude Code sessions from every machine. Use when the u
 4. Report the answer, then cite each source as `<host>:<session-id>` with the session's date, so the user can `claude --resume <session-id>` on that host.
 
 Done when the answer is backed by quoted text from a transcript, or `cs` and `rg` both came up empty.
+
+## Did an instruction change work?
+
+When the user asks whether a rule in `home/AGENTS.md` or a repo skill changed agent behavior, give the rule a regex that marks it being followed or broken, and run `cs rule`. It matches each session to the version of the file it loaded, so a live, uncommitted edit lands in the `uncommitted` row instead of being dated by its commit. By default it counts assistant text messages that match:
+
+```sh
+cs rule home/AGENTS.md '—'
+```
+
+`--bash` counts Bash commands that match instead:
+
+```sh
+cs rule home/skills/coordinate/SKILL.md '(^|[|;&(\s])rex\s' --bash
+```
+
+Read it by comparing the row of the commit that changed the rule with the row just before it. Adjacent versions keep the time window short. A row needs about 20 sessions before its `per 100` means anything. Model and Claude Code updates in the same weeks also shift the numbers, so report a shift as consistent with the rule working, not as proof. Style rules with no countable signature, such as concision, cannot be checked this way.
