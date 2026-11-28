@@ -156,7 +156,8 @@ def rule_loader(path):
             attachment = event.get("attachment") or {}
             if attachment.get("type") == "instructions":
                 for f in attachment.get("files") or []:
-                    if f.get("path", "").endswith("/.claude/CLAUDE.md") and f.get("type") == "User":
+                    # SDK sessions tag this file "Project", so the path alone identifies it.
+                    if f.get("path", "").endswith("/.claude/CLAUDE.md"):
                         return f.get("content", "")
         return loaded
     skill = re.fullmatch(r"home/skills/([^/]+)/SKILL\.md", path)
@@ -173,27 +174,31 @@ def rule_loader(path):
         for text in texts:
             load = SKILL_LOAD.match(text)
             if load and directory.fullmatch(load.group(1)):
-                return text[load.end():]
+                body = text[load.end():]
+                # Claude Code appends the skill's arguments after the body.
+                head, marker, _ = body.rpartition("\n\nARGUMENTS: ")
+                return head if marker else body
     return loaded
 
 
 def rule_versions(repo, path):
     """{normalized text: (short hash, commit date)} for each distinct text, keeping its first commit."""
-    def git(*args):
-        return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
-                              check=True).stdout
+    log = subprocess.run(["git", "-C", str(repo), "log", "--reverse", "--format=%h %cI", "--", path],
+                         capture_output=True, text=True, check=True)
     versions = {}
-    for line in git("log", "--reverse", "--format=%h %cI", "--", path).splitlines():
+    for line in log.stdout.splitlines():
         commit, date = line.split()
         shown = subprocess.run(["git", "-C", str(repo), "show", f"{commit}:{path}"],
                                capture_output=True, text=True)
-        if shown.returncode == 0:  # the commit deleted the file
-            versions.setdefault(normalize(shown.stdout), (commit, date[:10]))
+        if shown.returncode != 0:
+            continue  # the commit deleted the file
+        versions.setdefault(normalize(shown.stdout), (commit, date[:10]))
     return versions
 
 
 def rule_session(path, loaded, pattern, bash):
-    """(session id, loaded text, start time, messages, units, hits) of one main-thread transcript."""
+    """(session id, loaded text, start time, messages, units, hits) of one main-thread transcript.
+    Units count from the event that loaded the text onward."""
     session, text, start, messages, units, hits = None, None, None, 0, 0, 0
     with open(path, errors="replace") as lines:
         for line in lines:
@@ -209,7 +214,8 @@ def rule_session(path, loaded, pattern, bash):
                 text = loaded(event)
             if event.get("type") in ("user", "assistant"):
                 messages += 1
-            if event.get("type") != "assistant" or event.get("isSidechain"):
+            # Units before the load ran under some other text, so they do not count.
+            if text is None or event.get("type") != "assistant" or event.get("isSidechain"):
                 continue
             for block in (event.get("message") or {}).get("content") or []:
                 if not isinstance(block, dict):
