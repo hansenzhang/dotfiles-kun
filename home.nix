@@ -63,6 +63,11 @@ in
       };
     };
   };
+  # The module only restarts on crash or non-zero exit, so a clean stop left Syncthing down for days.
+  launchd.agents.syncthing = lib.mkIf pkgs.stdenv.isDarwin {
+    config.KeepAlive = lib.mkForce true;
+    config.RunAtLoad = true;
+  };
   systemd.user.services.claude-sessions-sync = lib.mkIf pkgs.stdenv.isLinux {
     Unit.Description = "Copy Claude sessions into ~/claude-sessions";
     Service = { Type = "oneshot"; ExecStart = lib.getExe claudeSessionsSync; };
