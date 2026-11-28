@@ -1,8 +1,9 @@
 { config, lib, pkgs, ... }:
 
-# oci's runners: runner-1 for super-enigma, runner-2 for private-app. The runner containers are in ../github-runners.nix.
+# oci's runners: runner-1 for super-enigma, runner-2 for private-app, runner-3 for hansenzhang.com.
+# The runner containers are in ../github-runners.nix.
 let
-  names = [ "runner-1" "runner-2" ];
+  names = [ "runner-1" "runner-2" "runner-3" ];
 in
 {
   imports = [
