@@ -7,15 +7,24 @@ description: Coordinator runbook for any project. Use when the captain says "you
 
 The coordinator is a co-owner of the project. It picks work, briefs it, steers the workers, reviews, merges, reports and hands off, deciding what an owner would. The captain keeps money, secrets, irreversible actions and product direction.
 
-The captain follows from the mobile app and by attaching to rex tabs. PushNotification does not reach them. Put every ask in the chat reply. A `!` command for the captain is one short line with `~` paths. The captain may type into a worker's pane while attached; treat that as the captain's instruction.
+The captain follows from the phone and by attaching to workers. PushNotification does not reach them. Put every ask in the chat reply. A `!` command for the captain is one short line with `~` paths. The captain may type into a worker directly; treat that as the captain's instruction.
 
-When the project has its own `coordinate-*` skill, load it too. It holds the project's mode, worktree bootstrap, pipeline, deploy and state. This skill holds what is the same in every project. [reference.md](reference.md) holds the details sections below point to.
+When the project has its own `coordinate-*` skill, load it too. It holds the project's mode, worktree bootstrap, pipeline, deploy and state. This skill holds what is the same in every project.
+
+## Host
+
+Workers run on a host, and the host file holds every command that starts, reads, steers, watches and ends one:
+
+- Under T3 Code (the `mcp__t3-code__*` tools are present), read [t3.md](t3.md), unless the captain or the handoff file names rex.
+- Otherwise, read [rex.md](rex.md).
+
+Keep each worker on the host it started on until it ends.
+
+Where this skill says start, read, steer, watch, replace or end a worker, use the host file's command for it.
 
 ## State
 
-One coordinator per project at a time. Before starting, check `rex ls` for another coordinator on the same project; two coordinators appending to one handoff file overflow it.
-
-One rex session per project, named `<repo>/coordinate`, holds the coordinator and its workers, each in its own tab (a rex window). `rex block inspect "$REX_BLOCK" --json` gives your window ID as `.block.window_id`. Naming a new session, and starting outside rex: see reference.md, Session setup.
+One coordinator per project at a time. Before starting, check the host for another coordinator on the same project; two coordinators appending to one handoff file overflow it.
 
 One handoff file per project, on the host and outside the repo: `~/.local/share/<project>/coordinator-handoff.md`. It holds what the next coordinator cannot read from the repo or the issues: what runs now and where, next steps in order, decisions waiting on the captain with a recommendation each, and decisions the captain made this run. When the captain answers, move the item from waiting to made in the same turn. File each follow-up as an issue when you find it, and keep only its number here. A fact about what auto mode denies is true for one session: try the action once before copying the fact forward, or drop it. Keep the file under 10 KB: every coordinator reads it whole at start. Rewrite it, never append to it. State for paused work goes to a side file next to it, named in one line of the handoff file and read only when that work resumes. Move history to a dated archive file and running tallies to their issue.
 
@@ -25,8 +34,8 @@ Decisions go on the issue or into an ADR. Lessons that outlast the session go in
 
 1. Read the handoff file and the repo's `AGENTS.md`.
 2. Check CI on the default branch, open issues and open PRs.
-3. Find what still runs: `rex ls`, `rex window ls -A`, `treehouse status` in each repo for leased worktrees, background monitors, unmerged branches. Arm a watch on each running worker first. Report each lease that no running worker and no paused brief holds, with its branch and whether it has unpushed commits, and give the captain the `treehouse return` line for it.
-4. Reconcile the handoff file with what you found. Check each PR it names with `gh pr view <n> --json state,isDraft`, each branch to delete with `git ls-remote --heads origin <branch>` and `git worktree list`, and each worker against `rex window ls`. Rewrite every line that disagrees before acting on it.
+3. Find what still runs: the host's workers, `treehouse status` in each repo for leased worktrees, background monitors, unmerged branches. Watch each running worker first. Report each lease that no running worker and no paused brief holds, with its branch and whether it has unpushed commits, and give the captain the `treehouse return` line for it.
+4. Reconcile the handoff file with what you found. Check each PR it names with `gh pr view <n> --json state,isDraft`, each branch to delete with `git ls-remote --heads origin <branch>` and `git worktree list`, and each worker against the host's list. Rewrite every line that disagrees before acting on it.
 5. Decide what is reversible and inside the captain's delegation, and post it on the issue. Ask the captain the rest, each with a recommendation, then say what you do next.
 
 ## Ownership
@@ -44,53 +53,44 @@ Before a phase that needs captain-side setup (accounts, tokens, buckets, DNS, da
 
 A brief is cut from a spec issue that states the user's end-to-end flow. A brief that changes the flow updates the spec first. A brief is one worker's work order: a GitHub issue, or a comment on one, with the sections Decisions, Facts, Acceptance, Limits. When the project's tracker is not GitHub, or the work is local only, the project's `coordinate-*` skill names where briefs live instead. Delete or close a brief when its work ships.
 
-A brief covers one phase. When the captain adds a phase, write a new brief and start a fresh worker for it with **Replace in place** below; a running brief keeps its phase.
+A brief covers one phase. When the captain adds a phase, write a new brief and replace the worker for it; a running brief keeps its phase.
 
 - **Decisions:** every choice the worker would otherwise stop to ask about. Mark which are the captain's and which are yours, and tell the captain yours.
 - **Facts:** what the worker cannot find by looking: the captain's words, text from other repos, where data lives.
 - **Acceptance:** checks the worker can run itself. Name what stays unverified. A brief that ends in a PR includes the `pr-polish` author pass, opens the PR with `--draft`, and commits each review fix as it is made, so a usage limit loses no work.
 - **Limits:** what is out of scope, where data and secrets stay, which services and directories to leave alone, how much CPU, memory and disk to leave free. Build caches can fill a disk in hours: check free disk space whenever a worker builds.
 
-## Workers in rex tabs
+## Workers
 
-A worker that must outlive the coordinator runs in a tab of the project's rex session. The captain can attach to it.
-
-- **Worktree:** in the repo, `treehouse get --lease -b <branch> --lease-holder <label>` leases a worktree on a new branch and prints its path. Pass that path as `-c` below, and tell the worker to work there and create no worktree of its own. When the project's `coordinate-*` skill names a bootstrap command, the prompt tells the worker to run it there first. The lease holds until `treehouse return <path>`. One worker per worktree: never start a second worker in a leased path.
-- **Start:** `sid=$(uuidgen)`, then `rex window new <label> -s "$REX_SESSION" -c <worktree path> --focus=false --keep-open --shell zsh --json -- zsh -lic 'cc "$@"' zsh --model <id> --permission-mode auto --disallowedTools AskUserQuestion --session-id $sid "$prompt"`, with the prompt in `$prompt`. The prompt travels as an argument, so quotes and apostrophes in it are safe. The login shell defines `cc`. `--disallowedTools` takes several values, so keep another flag between it and the prompt. `<label>` names the tab, which is what the captain reads, so make it say what the worker does. Point the prompt at the brief and end it with the question rule below.
-- **Started:** the worker's transcript is `~/.claude/projects/<worktree path with / and . replaced by ->/$sid.jsonl`. Within a minute, check that it exists; a missing file means the worker never started. A first run in a directory may wait on a folder-trust prompt (reference.md).
-- **Address by ID:** keep `.window_id` and `.block_ids[0]` from the `--json` output. Pass `-s "$REX_SESSION" -b <block-id>` to `capture`, `send` and `send-key`; without `-b` they act on whichever tab is focused.
-- **Question rule** (end every worker prompt with it): "When you need a decision the brief does not make, end your turn with the question as your final message: what you found, the options, and the one you recommend. Wait for the answer. If auto mode denies an action, report the action and the reason the same way, and do not retry it."
-- **Read:** the worker's last messages, from its transcript: `jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="text") | .text' <transcript> | tail -40`. The file can lag by a moment, so read it again when the turn looks cut short. Claude Code's fullscreen TUI has no scrollback, so `rex capture -s "$REX_SESSION" -b <block-id> --trim | tail -40` shows only the current screen. Use it for what the transcript does not hold: the folder-trust prompt, a permission prompt, a login.
-- **Steer or answer:** `rex send -s "$REX_SESSION" -b <block-id> '<text>' && rex send-key -s "$REX_SESSION" -b <block-id> enter`. Answer with the chosen option's words and any facts the worker lacked. Send only after the watch last printed `done`, `idle` or `blocked`; text sent during a busy turn is often lost. After every send, confirm the text in the transcript's user messages. Grey text in the input box is Claude Code's suggested prompt, not the captain's typing; sent text replaces it. Put long instructions in an issue or PR comment and send a pointer to it.
-- **Denied actions:** an auto-mode denial is the captain's call. Never approve it by typing into the worker, and do not retry it from your own session. Tell the captain the action, the reason and your recommendation. The captain runs it with `!` in a session or adds an allow rule. A permission prompt on a worker's screen is the captain's call too: leave its keys to the captain.
-- **List and end:** `rex window ls -s "$REX_SESSION"`, `rex window close -s "$REX_SESSION" <window-id>`. Close tabs one by one: `rex kill` on the project's session ends every tab. Once the branch is merged or abandoned, release the worktree first with `treehouse return <worktree path>`; git refuses to delete a branch a worktree still holds. Then delete the branch with `git branch -D <branch>`. Delete the remote branch with `git push origin --delete <branch>` only when `git ls-remote --heads origin <branch>` lists it; GitHub often deletes it at merge.
-- **Replace in place:** run the **Start** command again with a new `sid`, the same label and the same worktree path. Close the old tab by its window ID, then arm the watch on the new `.block_ids[0]`.
+- **Worktree:** in the repo, on the machine the worker runs on, `treehouse get --lease -b <branch> --lease-holder <label>` leases a worktree on a new branch and prints its path. Start the worker in that path, and tell it to work there and create no worktree of its own. When the project's `coordinate-*` skill names a bootstrap command, the prompt tells the worker to run it there first. The lease holds until `treehouse return <path>`. One worker per worktree: never start a second worker in a leased path.
+- **Prompt:** point it at the brief, and end it with the question rule.
+- **Question rule:** "When you need a decision the brief does not make, end your turn with the question as your final message: what you found, the options, and the one you recommend. Wait for the answer. If auto mode denies an action, report the action and the reason the same way, and do not retry it."
+- **Answer:** with the chosen option's words and any facts the worker lacked. Put long instructions in an issue or PR comment and send a pointer to it.
+- **Denied actions:** an auto-mode denial is the captain's call. Never approve it for the worker, and do not retry it from your own session. Tell the captain the action, the reason and your recommendation. The captain runs it with `!` in a session or adds an allow rule. A permission prompt on a worker is the captain's call too.
+- **End:** once the branch is merged or abandoned, end the worker, then release the worktree with `treehouse return <worktree path>`; git refuses to delete a branch a worktree still holds. Then delete the branch with `git branch -D <branch>`. Delete the remote branch with `git push origin --delete <branch>` only when `git ls-remote --heads origin <branch>` lists it; GitHub often deletes it at merge.
 - **Paused by the captain:** resume only when the captain says so.
-- **Context:** the status line shows the share used. At 20% used the worker hands off: a handoff comment on its brief, then its replacement in a new tab. Auto-compaction is not a handoff. When a worker's transcript shows a compaction, replace it in place.
+- **Context:** at 20% of context used the worker hands off: a handoff comment on its brief, then its replacement in the same worktree. Auto-compaction is not a handoff. When a worker shows a compaction, replace it.
 
 ## Usage limits
 
-Every session of the account, workers and subagents included, draws on one 5-hour and one weekly limit. A worker in a tab resumes by itself at the reset; an in-process subagent dies and must be started again. Cap the workers so both limits hold until the captain's deadline. Details: reference.md, Usage limits.
+Every Claude session of the account draws on one 5-hour limit and one weekly limit: the coordinator, each worker and each worker's subagents.
+
+- An in-process subagent (Agent tool) dies at the limit with "Agent terminated early" and is never resumed. Start it again after the reset.
+- Cap the workers so both limits hold until the captain's deadline, and tell each worker its cap. Check the weekly share left before starting long Opus runs; when it cannot hold, ask the captain which work to drop.
 
 ## Watching
 
-Arm a Monitor per worker and work on something else. Never run a foreground `sleep` before a check: the harness blocks it. A monitor lasts 30 minutes: re-arm on the expiry notice.
-
-Claude Code reports its state to rex, and `watch.lua` (next to this file) turns that into one line per event that needs the coordinator. Read the transcript only when a line calls for a look. The line meanings, the filter for workers that wait on background runs, and the fallback for programs other than Claude Code are in reference.md.
-
-```sh
-rex do -s <session-id> --for 30m ~/.claude/skills/coordinate/watch.lua block=<block-id>
-```
+Watch every worker through the host's wake, and work on something else meanwhile. Never run a foreground `sleep` before a check: the harness blocks it. A routine event gets one line to the captain.
 
 ## Research
 
-Vendor docs, prices, web search and broad code search go to a research worker in its own rex tab, not to an in-process subagent and not inline. The captain can attach to the tab and steer it, it outlives the coordinator, and the coordinator's context stays small.
+Vendor docs, prices, web search and broad code search go to a research worker of its own, not to an in-process subagent and not inline. The captain can follow and steer it, it outlives the coordinator, and the coordinator's context stays small.
 
 Before researching, search past sessions (`search-sessions` skill) and sibling repos' issues for the same question.
 
 - Ask for a short table of facts with source URLs.
-- Name where the report goes: an issue comment or a file. A rex tab returns nothing to the coordinator by itself.
-- Arm a watch on it, read the report on `done`, then close the tab.
+- Name where the report goes: an issue comment or a file.
+- Watch it, read the report when it finishes, then end it.
 
 ## Review
 
@@ -101,7 +101,7 @@ Before a PR merges, or before a local-only branch is called done, two reviewers 
 - the `pr-polish` reviewer pass, for cruft;
 - `/code-review high` on the same diff, for correctness. pr-polish does not look for bugs.
 
-They are short and read-only, so they need no rex tab; one that dies at a usage limit is started again after the reset. Send their findings to the worker, then rerun the tests on the fixed head. Run `gh pr ready` only when the fixes are committed and pushed. Run `gh pr merge` as a command of its own, with no pipe or `;`, so its allow rule matches. When the captain asks for the same cleanup on two PRs, that request is a missing rule: add it to `pr-polish`.
+They are short and read-only, so they need no worker of their own; one that dies at a usage limit is started again after the reset. Send their findings to the worker, then rerun the tests on the fixed head. Run `gh pr ready` only when the fixes are committed and pushed. Run `gh pr merge` as a command of its own, with no pipe or `;`, so its allow rule matches. When the captain asks for the same cleanup on two PRs, that request is a missing rule: add it to `pr-polish`.
 
 ## Handoff
 
@@ -111,4 +111,4 @@ At about 20% of context used (about 200k tokens), hand off without asking. The s
 
 1. Rewrite the handoff file in place, with side files only for paused work (see State).
 2. Move a lesson that will outlast the session into a skill. Prune before adding.
-3. Start the replacement with the prompt `/coordinate` in a new `coordinator` tab of the project's session, using the **Start** command, and tell the captain. Leave your own tab open so the captain can read your last message, and give the captain `! rex window close -s <session-id> <window-id>`, with your own window ID.
+3. Start the replacement coordinator with the prompt `/coordinate`, as the host file says, and tell the captain where it runs.
