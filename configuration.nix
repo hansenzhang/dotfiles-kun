@@ -84,6 +84,7 @@ in
     casks = [
       "wezterm"
       "claude-code"
+      "firefox" 
     ];
   };
 }
