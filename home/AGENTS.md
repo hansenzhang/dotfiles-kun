@@ -1,8 +1,6 @@
 # global agent instructions
 
 - Never use the em dash "—". Use plain dash "-" instead
-- When writing commit messages, NEVER auto-add your agent name as co-author
-- Never manually modify CHANGELOG.md files or any files that are marked as auto-generated
 - When making technical decisions, do not give much weight to development cost.
   Instead, prefer quality, simplicity, robustness, scalability, and long term maintainability.
 - Prefer the simplest change that works. Add config keys, generic mechanisms and abstractions only when asked, and file a cleaner design as a follow-up issue.
@@ -13,7 +11,6 @@
 - Apply that same high standard to engineering excellence: lint, test failures, and test flakiness.
   If you see one, even if it is not caused by what you are working on right now, still get it fixed.
 - Use `rg` (ripgrep) instead of `grep` for searching file contents.
-- Read a file with the Read tool, then change it with Edit/Write. Shell edits (`sed -i`, Python replaces, heredocs) corrupt BOMs and line endings.
 - Before using "dynamic workflows", "ultra code" or any harness feature that immediately spawns a large swarm of subagents, always explain the tradeoffs and ask the user for explicit approval.
 
 ## Code is the source of truth

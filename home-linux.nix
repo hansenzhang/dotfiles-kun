@@ -47,6 +47,16 @@
     run ${pkgs.uv}/bin/uv python install --default 3.15
   '';
 
+  # The T3 Code server. nixpkgs has no package, and T3 updates itself (`t3 update`) and owns
+  # its systemd user unit, so nix only installs the npm launcher once. Then run
+  # `t3 service install` and `t3 up` on the host.
+  home.activation.t3 = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ ! -x "$HOME/.npm-global/bin/t3" ]; then
+      run env PATH="${pkgs.nodejs_26}/bin:$PATH" NPM_CONFIG_PREFIX="$HOME/.npm-global" \
+        npm install -g t3
+    fi
+  '';
+
   programs.zsh = {
     initContent = ''
       # uv's python/python3 shims and `uv tool install` binaries, then global npm installs.
