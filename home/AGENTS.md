@@ -5,7 +5,7 @@
 - Never manually modify CHANGELOG.md files or any files that are marked as auto-generated
 - When making technical decisions, do not give much weight to development cost.
   Instead, prefer quality, simplicity, robustness, scalability, and long term maintainability.
-- Prefer the simplest change that works. Add config keys, generic mechanisms and abstractions only when asked, and mention a cleaner design as a follow-up.
+- Prefer the simplest change that works. Add config keys, generic mechanisms and abstractions only when asked, and file a cleaner design as a follow-up issue.
 - For one-off or infrequent operational work, start with the simplest direct end-to-end path. Do not build wrappers, control planes, policy layers, custom verifiers, or automation unless the direct path exposes a concrete blocker or repeated need that justifies the added machinery.
 - Bug fixes: reproduce the bug end to end as the user meets it, then write a failing test that goes red for that reason.
 - When end-to-end testing a product, be picky about the UI you see and be obsessed with pixel perfection.
@@ -33,17 +33,11 @@
 ## Working rules
 
 - Work from briefs. A brief is one session's work order, cut from a spec: the goal and acceptance criteria, which are the definition of done. Prefer a GitHub issue. Without one, use a `plans/NN` file and delete it when done. When finished, post what changed, commits, measurements and open follow-ups as an issue or PR comment or in the commit body. A decision that outlives the task becomes an ADR.
-- One brief per session. When its deliverable is committed, stop and hand off through the issue.
+- A worker takes one brief per session. When its deliverable is committed, it stops and hands off through the issue. A coordinator runs many briefs; the `coordinate` skill governs it.
 - Verification. Say which acceptance checks you ran and which need me (device, production, my real data). Report only checks you ran. When a page or flow is unreachable (login, VPN), call it unverified and list what to check.
 - Commits. Follow the repo's CLAUDE.md, AGENTS.md, or CONTRIBUTING.md commit and push policy. If it has none, commit only when asked, and write a body that says why.
-- Decisions go in the repo (ADR, dated), not in memory. Auto memory is off. Facts about a machine go in its section below.
+- Decisions go in the repo (ADR, dated), not in memory. Facts that hold only on NixOS hosts go in `~/.dotfiles/home/AGENTS-nixos.md`.
 - In someone else's repo, keep notes outside it, and check `git log` before stating what the repo contains.
-
-## NixOS host (`desktop`)
-
-- There is no `/bin/bash`. Scripts use `#!/usr/bin/env bash`.
-- Playwright's bundled Chromium lacks system libraries. Use the system one: `env -u LD_LIBRARY_PATH CHROMIUM=$(which chromium)`.
-- Missing tools come from nix: `nix shell nixpkgs#<pkg> -c <cmd>` (for example `dig`, `whois`, `sqlite`).
 - Loading the `update-config` skill costs about 90k tokens. Edit `settings.json` directly.
 
 ## Writing
@@ -58,7 +52,7 @@
 
 ## Maintaining this file
 
-Keep this file for knowledge useful to almost every future agent session in this project.
+Keep this file for knowledge useful to almost every future agent session on every machine.
 Do not repeat what the codebase already shows; point to the authoritative file or command instead.
 Prefer rewriting or pruning existing entries over appending new ones.
 When updating this file, preserve this bar for all agents and keep entries concise.

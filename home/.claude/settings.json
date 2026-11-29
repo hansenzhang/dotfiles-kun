@@ -9,7 +9,9 @@
   "permissions": {
     "allow": [
       "Bash(gh pr merge:*)",
-      "Bash(rex kill:*)"
+      "Bash(rex window close:*)",
+      "Bash(git branch -D:*)",
+      "Bash(git push origin --delete:*)"
     ]
   },
   "hooks": {

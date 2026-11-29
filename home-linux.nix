@@ -14,6 +14,13 @@
     enableDefaultConfig = false;
   };
 
+  # Claude on NixOS hosts reads the shared rules plus the NixOS-only ones. The imports
+  # resolve to the live checkout, so edits to either file apply without a rebuild.
+  home.file.".claude/CLAUDE.md".source = lib.mkForce (pkgs.writeText "CLAUDE.md" ''
+    @~/.dotfiles/home/AGENTS.md
+    @~/.dotfiles/home/AGENTS-nixos.md
+  '');
+
   home.homeDirectory = "/home/${user}";
   home.stateVersion = "26.05";
   home.packages = with pkgs; [

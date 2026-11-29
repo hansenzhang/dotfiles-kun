@@ -32,7 +32,7 @@ Cruft is any line in the diff that a reader pays for and the system does not nee
 - PR bodies, commit bodies and docs follow the `unslop` skill.
 
 **Commits**
-- Each commit is one reviewable step that builds and passes tests on its own. Fold fixups, review fixes and "address feedback" commits into the commit they fix (`git commit --fixup <sha>`, then `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>`).
+- Each commit is one reviewable step that builds and passes tests on its own. Before the branch is first pushed, fold fixups into the commit they fix (`git commit --fixup <sha>`, then `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>`). After a push, add review fixes as new commits; the squash merge folds them, and auto mode denies force-pushes.
 
 ## Author pass
 
