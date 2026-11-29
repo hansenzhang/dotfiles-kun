@@ -52,7 +52,8 @@
   };
   networking.firewall.allowedTCPPorts = [ 22 ];
   # 22000 is Syncthing (home.nix), which syncs only over the tailnet.
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22000 ];
+  # 3773 is the T3 Code server (home-linux.nix), paired over the tailnet.
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 3773 22000 ];
 
   # Generic Linux binaries (uv's Pythons, npm packages with prebuilt binaries) expect a normal
   # dynamic loader; nix-ld provides one.

@@ -98,8 +98,8 @@
       PermitRootLogin = "no";
     };
   };
-  # 22000 is Syncthing (home.nix).
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 22000 ];
+  # 22000 is Syncthing (home.nix). 3773 is the T3 Code server (home-linux.nix), paired over the tailnet.
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 3773 22000 ];
 
   programs.nix-ld.enable = true;
   virtualisation.docker.enable = true;
