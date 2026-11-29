@@ -42,6 +42,18 @@ in
     fi
   '';
 
+  # T3 Code also writes client-settings.json, so nix sets only the keys listed in the jq filter.
+  # A running app keeps its own copy, so quit and reopen T3 after a rebuild changes a value.
+  # `context` shows the context window row in a chat's Thread details panel.
+  home.activation.t3ClientSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${pkgs.bash}/bin/bash -c '
+      f="$HOME/.t3/userdata/client-settings.json"
+      mkdir -p "$(dirname "$f")"
+      [ -f "$f" ] || echo "{}" > "$f"
+      ${pkgs.jq}/bin/jq ".threadDetailsItems.context = true" "$f" > "$f.new" && mv "$f.new" "$f"
+    '
+  '';
+
   programs.zsh = {
     initContent = ''
       # Set here, not in sessionPath, so it lands after /etc/zshrc runs `brew shellenv`
