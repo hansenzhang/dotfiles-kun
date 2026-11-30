@@ -12,7 +12,8 @@
       "Bash(rex window close:*)",
       "Bash(git branch -D:*)",
       "Bash(git push origin --delete:*)"
-    ]
+    ],
+    "defaultMode": "auto"
   },
   "hooks": {
     "SessionStart": [
@@ -45,8 +46,8 @@
     "command": "input=$(cat); model=$(echo \"$input\" | jq -r '.model.display_name'); used=$(echo \"$input\" | jq -r '.context_window.used_percentage // empty'); if [ -n \"$used\" ]; then printf \"%s | ctx: %.0f%% used\" \"$model\" \"$used\"; else printf \"%s\" \"$model\"; fi"
   },
   "enabledPlugins": {
-    "frontend-design@claude-plugins-official": true,
-    "swift-lsp@claude-plugins-official": true
+    "frontend-design@claude-plugins-official": false,
+    "swift-lsp@claude-plugins-official": false
   },
   "effortLevel": "high",
   "modelSettings": {
@@ -59,5 +60,13 @@
   "theme": "dark-ansi",
   "autoContinueAtUsageLimit": true,
   "agentPushNotifEnabled": true,
-  "autoCompactEnabled": false
+  "autoCompactEnabled": false,
+  "skillOverrides": {
+    "diagnosing-bugs": "off",
+    "rex": "off",
+    "unslop": "off"
+  },
+  "env": {
+    "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+  }
 }
