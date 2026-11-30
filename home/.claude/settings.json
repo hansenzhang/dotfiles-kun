@@ -26,6 +26,18 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/skills/coordinate/context-handoff.sh",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
