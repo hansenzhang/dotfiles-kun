@@ -10,13 +10,13 @@ This repo is public. Reports, commits and PRs name no project other than this re
 
 ## 1. Window and last report
 
-Reports live in `~/.local/share/coordinate-audit/<YYYY-MM-DD>.md`, outside the repo. The window starts at the newest report's date, or 7 days ago when there is none. Read that report: its "Edits" section lists last week's rule changes and the regex for each.
+Reports live in `~/.local/share/coordinate-audit/<YYYY-MM-DD>.md`, outside the repo. The window starts at the newest report's date. With no report, it covers the whole archive, which starts at the first coordinator session on 2026-11-16. Read that report: its "Edits" section lists last week's rule changes and the regex for each.
 
 ## 2. Sessions in the window
 
 ```sh
 cd ~/claude-sessions && d=$(mktemp -d)
-fd -e jsonl --changed-within 7d . | rg -v /subagents/ > $d/files
+fd -e jsonl --changed-after <window start, YYYY-MM-DD> . | rg -v /subagents/ > $d/files
 # coordinators: sessions that loaded the skill
 xargs rg -l 'Base directory for this skill: \S+/skills/coordinate\b' < $d/files > $d/coord
 # workers: prompts that carry the question rule, minus coordinators
@@ -24,9 +24,9 @@ xargs rg -l 'When you need a decision the brief does not make' < $d/files | rg -
 wc -l $d/*
 ```
 
-Run it as one command, since shell variables do not carry between calls. Change `7d` to match the window. `monicas-macbook-pro` and `monicas-macbook-pro-3` hold copies of the same sessions: deduplicate by session id. Exclude the current session. Read each session with `cs show <host>:<session-id>`.
+Run it as one command, since shell variables do not carry between calls. Drop `--changed-after` for the whole archive. `monicas-macbook-pro` and `monicas-macbook-pro-3` hold copies of the same sessions: deduplicate by session id. Exclude the current session. Read each session with `cs show <host>:<session-id>`.
 
-With more than about 8 coordinator sessions, split the reading across up to 4 in-process subagents, grouped by project. Give each this section and section 3, and ask for counts and short quotes with `<host>:<session-id>` and time.
+With more than about 8 coordinator sessions, split the reading across up to 4 in-process subagents, grouped by the project the coordinator steered. That is not always its cwd: a coordinator can run in one checkout and steer workers in another repo, so read its worker launches and PR links. Give each this section and section 3, and ask for counts and short quotes with `<host>:<session-id>` and time.
 
 ## 3. What to look for
 
