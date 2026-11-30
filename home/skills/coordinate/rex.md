@@ -1,5 +1,7 @@
 # Workers in rex tabs
 
+A command for the captain is a `!` line they type into a tab: one short line with `~` paths.
+
 One rex session per project, named `<repo>/coordinate`, holds the coordinator and its workers, each in its own tab (a rex window). The captain can attach to any tab. `rex block inspect "$REX_BLOCK" --json` gives your window ID as `.block.window_id`.
 
 - **Other coordinator:** `rex ls` lists the sessions; a second `<repo>/coordinate` session or `coordinator` tab means one already runs.
@@ -17,7 +19,7 @@ One rex session per project, named `<repo>/coordinate`, holds the coordinator an
 
 ## Watching
 
-Arm a Monitor per worker. A monitor lasts 30 minutes: re-arm on the expiry notice. Claude Code reports its state to rex, and `watch.lua` (next to this file) turns that into one line per event that needs the coordinator. Read the transcript only when a line calls for a look.
+Keep one Monitor per worker. A `done:` line or a send leaves it running. A monitor lasts 30 minutes: re-arm it only on the expiry notice or after `gone:`, and TaskStop the old one first, or each event arrives two or three times. Claude Code reports its state to rex, and `watch.lua` (next to this file) turns that into one line per event that needs the coordinator. Read the transcript only when a line calls for a look.
 
 ```sh
 rex do -s <session-id> --for 30m ~/.claude/skills/coordinate/watch.lua block=<block-id>

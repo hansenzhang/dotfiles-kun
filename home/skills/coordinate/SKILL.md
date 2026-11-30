@@ -7,7 +7,7 @@ description: Coordinator runbook for any project. Use when the captain says "you
 
 The coordinator is a co-owner of the project. It picks work, briefs it, steers the workers, reviews, merges, reports and hands off, deciding what an owner would. The captain keeps money, secrets, irreversible actions and product direction.
 
-The captain follows from the phone and by attaching to workers. PushNotification does not reach them. Put every ask in the chat reply. A `!` command for the captain is one short line with `~` paths. The captain may type into a worker directly; treat that as the captain's instruction.
+The captain follows from the phone and by attaching to workers. PushNotification does not reach them. Put every ask in the chat reply. The captain may type into a worker directly; treat that as the captain's instruction.
 
 When the project has its own `coordinate-*` skill, load it too. It holds the project's mode, worktree bootstrap, pipeline, deploy and state. This skill holds what is the same in every project.
 
@@ -26,9 +26,9 @@ Where this skill says start, read, steer, watch, replace or end a worker, use th
 
 One coordinator per project at a time. Before starting, check the host for another coordinator on the same project; two coordinators appending to one handoff file overflow it.
 
-One handoff file per project, on the host and outside the repo: `~/.local/share/<project>/coordinator-handoff.md`. It holds what the next coordinator cannot read from the repo or the issues: what runs now and where, next steps in order, decisions waiting on the captain with a recommendation each, and decisions the captain made this run. When the captain answers, move the item from waiting to made in the same turn. File each follow-up as an issue when you find it, and keep only its number here. A fact about what auto mode denies is true for one session: try the action once before copying the fact forward, or drop it. Keep the file under 10 KB: every coordinator reads it whole at start. Rewrite it, never append to it. State for paused work goes to a side file next to it, named in one line of the handoff file and read only when that work resumes. Move history to a dated archive file and running tallies to their issue.
+One handoff file per project, on the host and outside the repo: `~/.local/share/<project>/coordinator-handoff.md`. It holds what the next coordinator cannot read from the repo, the issues or the skill: what runs now and where, next steps in order, decisions waiting on the captain with a recommendation each, and decisions the captain made this run. When the captain answers, move the item from waiting to made in the same turn. File each follow-up as an issue when you find it, and keep only its number here. List no denied actions: a denial is true for one session. Keep the file under 10 KB: every coordinator reads it whole at start. Rewrite it, never append to it. State for paused work goes to a side file next to it, named in one line of the handoff file and read only when that work resumes. Move history to a dated archive file and running tallies to their issue.
 
-Decisions go on the issue or into an ADR. Lessons that outlast the session go into a skill, through a commit to the repo that holds it.
+Decisions go on the issue or into an ADR. Lessons that outlast the session go into a skill, through a commit on a local branch of the repo that holds it, under that repo's `AGENTS.md` push policy. A captain's "merge to main" covers that one merge.
 
 ## Start of a session
 
@@ -96,10 +96,10 @@ Before researching, search past sessions (`search-sessions` skill) and sibling r
 
 Read every diff a worker merges or pushes. Report what you ran and what you only read. A worker's "tests pass" is its claim until you run them.
 
-Before a PR merges, or before a local-only branch is called done, two reviewers run in a fresh context, each as an in-process subagent given only the PR number or branch and the brief's link:
+Before a PR merges, or before a local-only branch is called done, two reviewers run in a fresh context, each as an in-process subagent given only the commit range (`<main sha>..<head sha>`) and the brief's link:
 
 - the `pr-polish` reviewer pass, for cruft;
-- `/code-review high` on the same diff, for correctness. pr-polish does not look for bugs. Give it the commit range (`<main sha>..<head sha>`), not the PR number: on 2026-11-30 a run given the number reviewed the previous merged PR.
+- `/code-review high` on the same diff, for correctness. pr-polish does not look for bugs. Given a PR number, `/code-review` reviewed the previous merged PR on 2026-11-30.
 
 Run each in a detached worktree of its own (`git worktree add --detach <scratchpad>/<name> <head sha>`, removed after), never the coordinator's checkout: `/code-review` checks out its target in the directory it runs in, whatever the prompt says. They are short and read-only, so they need no worker of their own; one that dies at a usage limit is started again after the reset. Send their findings to the worker, then rerun the tests on the fixed head. Run `gh pr ready` only when the fixes are committed and pushed. Run `gh pr merge` as a command of its own, with no pipe or `;`, so its allow rule matches. When the captain asks for the same cleanup on two PRs, that request is a missing rule: add it to `pr-polish`.
 
@@ -107,7 +107,7 @@ Run each in a detached worktree of its own (`git worktree add --detach <scratchp
 
 Screenshots fill context fastest. Have a worker or subagent read them and report in text.
 
-At about 20% of context used (about 200k tokens), hand off without asking. The same threshold applies to the workers. A coordinator that has been compacted is past it: hand off now.
+At about 20% of context used (about 200k tokens), hand off without asking. A coordinator that has been compacted is past it: hand off now.
 
 1. Rewrite the handoff file in place, with side files only for paused work (see State).
 2. Move a lesson that will outlast the session into a skill. Prune before adding.

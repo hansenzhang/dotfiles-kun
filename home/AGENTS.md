@@ -32,7 +32,7 @@
 - Work from briefs. A brief is one session's work order, cut from a spec: the goal and acceptance criteria, which are the definition of done. Prefer a GitHub issue. Without one, use a `plans/NN` file and delete it when done. When finished, post what changed, commits, measurements and open follow-ups as an issue or PR comment or in the commit body. A decision that outlives the task becomes an ADR.
 - A worker takes one brief per session. When its deliverable is committed, it stops and hands off through the issue. A coordinator runs many briefs; the `coordinate` skill governs it.
 - Verification. Say which acceptance checks you ran and which need me (device, production, my real data). Report only checks you ran. When a page or flow is unreachable (login, VPN), call it unverified and list what to check.
-- Commits. Follow the repo's CLAUDE.md, AGENTS.md, or CONTRIBUTING.md commit and push policy. If it has none, commit only when asked, and write a body that says why.
+- Commits. Follow the commit and push policy in the CLAUDE.md, AGENTS.md, or CONTRIBUTING.md of the repo you commit to. Read it first, even when your session started in another repo. If it has none, commit only when asked, and write a body that says why.
 - Decisions go in the repo (ADR, dated), not in memory. Facts that hold only on NixOS hosts go in `~/.dotfiles/home/AGENTS-nixos.md`.
 - In someone else's repo, keep notes outside it, and check `git log` before stating what the repo contains.
 - Loading the `update-config` skill costs about 90k tokens. Edit `settings.json` directly.
