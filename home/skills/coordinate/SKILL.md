@@ -69,7 +69,7 @@ A brief covers one phase. When the captain adds a phase, write a new brief and r
 - **Denied actions:** an auto-mode denial is the captain's call. Never approve it for the worker, and do not retry it from your own session. Tell the captain the action, the reason and your recommendation. The captain runs it with `!` in a session or adds an allow rule. A permission prompt on a worker is the captain's call too.
 - **End:** once the branch is merged or abandoned, end the worker, then release the worktree with `treehouse return <worktree path>`; git refuses to delete a branch a worktree still holds. Then delete the branch with `git branch -D <branch>`. Delete the remote branch with `git push origin --delete <branch>` only when `git ls-remote --heads origin <branch>` lists it; GitHub often deletes it at merge.
 - **Paused by the captain:** resume only when the captain says so.
-- **Context:** at 20% of context used the worker hands off: a handoff comment on its brief, then its replacement in the same worktree. Auto-compaction is not a handoff. When a worker shows a compaction, replace it.
+- **Context:** when the Stop hook says its context passed 200k tokens, the worker hands off: a handoff comment on its brief, then its replacement in the same worktree. Auto-compaction is not a handoff. When a worker shows a compaction, replace it.
 
 ## Usage limits
 
@@ -107,7 +107,7 @@ Run each in a detached worktree of its own (`git worktree add --detach <scratchp
 
 Screenshots fill context fastest. Have a worker or subagent read them and report in text.
 
-At about 20% of context used (about 200k tokens), hand off without asking. A coordinator that has been compacted is past it: hand off now.
+When the Stop hook (`context-handoff.sh`, wired in `~/.claude/settings.json`) says your context passed 200k tokens, hand off without asking. Do not check your context size yourself. A coordinator that has been compacted is past it: hand off now.
 
 1. Rewrite the handoff file in place, with side files only for paused work (see State).
 2. Move a lesson that will outlast the session into a skill. Prune before adding.
