@@ -1,10 +1,13 @@
 """Run with: python3 -m unittest home/cs_test.py"""
+import contextlib
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -35,7 +38,7 @@ class CsTest(unittest.TestCase):
         return cs.search(self.db, query, **kwargs)
 
     def test_finds_conversation_text_but_not_tool_output(self):
-        write(self.archive,"oci/projects/-home-me-repo/s1.jsonl", [
+        write(self.archive, "oci/projects/-home-me-repo/s1.jsonl", [
             event("user", "why does the tailnet relay drop packets", "2026-11-01T10:00:00Z"),
             event("assistant", [{"type": "thinking", "thinking": "secretthought"},
                                 {"type": "text", "text": "The relay MTU is too high."},
@@ -51,23 +54,23 @@ class CsTest(unittest.TestCase):
             self.assertEqual(self.search(hidden), [])
 
     def test_returns_one_hit_per_session_across_hosts_and_stems_words(self):
-        write(self.archive,"oci/projects/p/a.jsonl", [event("user", "deploying the indexer", "t1", "a")])
-        write(self.archive,"mac/projects/p/b.jsonl", [event("user", "deploy failed", "t1", "b"),
-                                              event("assistant", "deploy fixed", "t2", "b")])
+        write(self.archive, "oci/projects/p/a.jsonl", [event("user", "deploying the indexer", "t1", "a")])
+        write(self.archive, "mac/projects/p/b.jsonl", [event("user", "deploy failed", "t1", "b"),
+                                                       event("assistant", "deploy fixed", "t2", "b")])
         hits = self.search("deploy")
         self.assertEqual({(h["host"], h["session"]) for h in hits}, {("oci", "a"), ("mac", "b")})
         self.assertEqual(self.search("deploy", project="nowhere"), [])
         self.assertEqual(len(self.search("deploy", limit=1)), 1)
 
     def test_punctuation_in_query_is_literal(self):
-        write(self.archive,"oci/projects/p/a.jsonl", [event("user", "run claude-sessions-sync now", "t1", "a")])
+        write(self.archive, "oci/projects/p/a.jsonl", [event("user", "run claude-sessions-sync now", "t1", "a")])
         self.assertEqual(len(self.search('claude-sessions-sync "now')), 1)
 
     def test_reindexes_changed_files_and_drops_deleted_ones(self):
         path = write(self.archive, "oci/projects/p/a.jsonl", [event("user", "first draft", "t1", "a")])
         self.assertEqual(len(self.search("draft")), 1)
-        write(self.archive,"oci/projects/p/a.jsonl", [event("user", "first draft", "t1", "a"),
-                                              event("assistant", "second draft", "t2", "a")])
+        write(self.archive, "oci/projects/p/a.jsonl", [event("user", "first draft", "t1", "a"),
+                                                       event("assistant", "second draft", "t2", "a")])
         os.utime(path, ns=(1, 1))  # same-size rewrites still differ by mtime
         self.assertEqual(self.search("draft")[0]["count"], 2)
         path.unlink()
@@ -87,10 +90,10 @@ class CsTest(unittest.TestCase):
         self.assertEqual((hit["role"], hit["path"]), ("plan", "mac/plans/tidy-otter.md"))
 
     def test_show_starts_one_turn_before_the_hit(self):
-        write(self.archive,"oci/projects/p/a.jsonl", [event("user", "one", "t1", "a"),
-                                              event("assistant", "two", "t2", "a"),
-                                              event("user", "three", "t3", "a"),
-                                              event("assistant", "four", "t4", "a")])
+        write(self.archive, "oci/projects/p/a.jsonl", [event("user", "one", "t1", "a"),
+                                                       event("assistant", "two", "t2", "a"),
+                                                       event("user", "three", "t3", "a"),
+                                                       event("assistant", "four", "t4", "a")])
         cs.update_index(self.db, self.archive)
         self.assertEqual([t[2] for t in cs.show(self.db, "oci:a")], ["one", "two", "three", "four"])
         self.assertEqual([t[2] for t in cs.show(self.db, "oci:a", at="t3")], ["two", "three", "four"])
@@ -155,22 +158,22 @@ class RuleTest(unittest.TestCase):
         return cs.rule(self.archive, self.repo, path, regex, bash)
 
     def test_maps_sessions_to_versions_and_counts_text_hits(self):
-        write(self.archive,"mac/projects/p/a.jsonl", [
+        write(self.archive, "mac/projects/p/a.jsonl", [
             instructions("# rules\n- be brief", "2026-11-02T10:00:00Z", "a"),  # whitespace differs from v1
             said("a — b — c", "2026-11-02T10:00:01Z", "a"),
             said("plain", "2026-11-02T10:00:02Z", "a"),
             said("side — chain", "2026-11-02T10:00:03Z", "a", isSidechain=True),
         ])
-        write(self.archive,"mac/projects/p/a/subagents/agent-1.jsonl", [
+        write(self.archive, "mac/projects/p/a/subagents/agent-1.jsonl", [
             instructions("# rules\n- be brief", "2026-11-02T10:00:00Z", "a"),
             said("sub — agent", "2026-11-02T10:00:04Z", "a")])
-        write(self.archive,"mac/projects/p/b.jsonl", [
+        write(self.archive, "mac/projects/p/b.jsonl", [
             instructions("# rules\n\n- be brief\n- use rg\n", "2026-11-06T10:00:00Z", "b"),
             said("one — two", "2026-11-06T10:00:01Z", "b")])
-        write(self.archive,"mac/projects/p/c.jsonl", [
+        write(self.archive, "mac/projects/p/c.jsonl", [
             instructions("# rules\n\n- be brief\n- edited live\n", "2026-11-08T10:00:00Z", "c"),
             said("none", "2026-11-08T10:00:01Z", "c")])
-        write(self.archive,"mac/projects/p/d.jsonl", [said("no — instructions", "2026-11-08T10:00:00Z", "d")])
+        write(self.archive, "mac/projects/p/d.jsonl", [said("no — instructions", "2026-11-08T10:00:00Z", "d")])
         sessions, rows = self.rule("home/AGENTS.md", "—")
         self.assertEqual(sessions, 3)
         self.assertEqual(rows, [
@@ -183,7 +186,7 @@ class RuleTest(unittest.TestCase):
         ])
 
     def test_bash_mode_counts_matching_commands(self):
-        write(self.archive,"mac/projects/p/a.jsonl", [
+        write(self.archive, "mac/projects/p/a.jsonl", [
             instructions("# rules\n\n- be brief\n- use rg\n", "2026-11-06T10:00:00Z", "a"),
             ran("rg foo", "2026-11-06T10:00:01Z", "a"),
             ran("cd x\nrg bar", "2026-11-06T10:00:02Z", "a"),
@@ -196,9 +199,9 @@ class RuleTest(unittest.TestCase):
 
     def test_dedupes_a_session_synced_under_two_hosts(self):
         start = instructions("# rules\n- be brief", "2026-11-02T10:00:00Z", "a")
-        write(self.archive,"mac/projects/p/a.jsonl", [start, said("x", "2026-11-02T10:00:01Z", "a")])
-        write(self.archive,"mac-2/projects/p/a.jsonl", [start, said("x", "2026-11-02T10:00:01Z", "a"),
-                                                said("y", "2026-11-03T10:00:01Z", "a")])
+        write(self.archive, "mac/projects/p/a.jsonl", [start, said("x", "2026-11-02T10:00:01Z", "a")])
+        write(self.archive, "mac-2/projects/p/a.jsonl", [start, said("x", "2026-11-02T10:00:01Z", "a"),
+                                                         said("y", "2026-11-03T10:00:01Z", "a")])
         sessions, (row,) = self.rule("home/AGENTS.md", "y")
         self.assertEqual((sessions, row["sessions"], row["units"], row["hits"], row["last"]),
                          (1, 1, 2, 1, "2026-11-02"))
@@ -206,10 +209,10 @@ class RuleTest(unittest.TestCase):
     def test_skill_matches_only_the_repo_skill_directory(self):
         v1 = self.commit("home/skills/grilling/SKILL.md",
                          "---\nname: grilling\n---\n\nAsk hard questions.\n", "2026-11-03T00:00:00+00:00")
-        write(self.archive,"mac/projects/p/a.jsonl", [
+        write(self.archive, "mac/projects/p/a.jsonl", [
             skill_load("/Users/me/.claude/skills/grilling", "Ask hard questions.", "2026-11-04T10:00:00Z", "a"),
             said("why?", "2026-11-04T10:00:01Z", "a")])
-        write(self.archive,"mac/projects/p/b.jsonl", [
+        write(self.archive, "mac/projects/p/b.jsonl", [
             skill_load("/Users/me/work/.claude/skills/grilling", "Ask hard questions.", "2026-11-04T10:00:00Z", "b"),
             said("why?", "2026-11-04T10:00:01Z", "b")])
         sessions, (row,) = self.rule("home/skills/grilling/SKILL.md", r"\?")
@@ -244,6 +247,24 @@ class RuleTest(unittest.TestCase):
         self.assertEqual((row["version"], row["units"], row["hits"]), (v1, 1, 1))
         _, (row,) = self.rule("home/skills/grilling/SKILL.md", r"\?", bash=True)
         self.assertEqual((row["units"], row["hits"]), (1, 1))
+
+    def test_cli_finds_the_repo_when_claude_md_links_into_the_nix_store(self):
+        # home-linux.nix writes ~/.claude/CLAUDE.md as a store file, so only ~/.dotfiles leads to the repo.
+        home = self.archive.parent / "home"
+        store = self.archive.parent / "nix/store/abc-CLAUDE.md"
+        store.parent.mkdir(parents=True)
+        store.write_text("rules")
+        (home / ".claude").mkdir(parents=True)
+        (home / ".claude/CLAUDE.md").symlink_to(store)
+        (home / ".dotfiles").symlink_to(self.repo)
+        write(self.archive, "mac/projects/p/a.jsonl", [
+            instructions("# rules\n- be brief", "2026-11-02T10:00:00Z", "a"),
+            said("x", "2026-11-02T10:00:01Z", "a")])
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {"HOME": str(home)}), mock.patch.object(cs, "ARCHIVE", self.archive), \
+                contextlib.redirect_stdout(out):
+            cs.rule_main(["home/AGENTS.md", "x"])
+        self.assertIn("1 sessions loaded it", out.getvalue())
 
     def test_rejects_other_paths(self):
         with self.assertRaisesRegex(SystemExit, "home/AGENTS.md or home/skills/NAME/SKILL.md"):

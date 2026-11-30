@@ -266,9 +266,9 @@ def rule_main(argv):
     parser.add_argument("path", metavar="PATH", help="home/AGENTS.md or home/skills/NAME/SKILL.md")
     parser.add_argument("regex", metavar="REGEX")
     parser.add_argument("--bash", action="store_true", help="count Bash commands instead of text messages")
-    parser.add_argument("--repo", type=Path, help="dotfiles checkout (default: the one ~/.claude/CLAUDE.md links into)")
+    parser.add_argument("--repo", type=Path, help="dotfiles checkout (default: ~/.dotfiles)")
     args = parser.parse_args(argv)
-    repo = args.repo or (Path.home() / ".claude" / "CLAUDE.md").resolve().parent.parent
+    repo = args.repo or Path.home() / ".dotfiles"
     sessions, rows = rule(ARCHIVE, repo, args.path, args.regex, args.bash)
     unit = "commands" if args.bash else "messages"
     print(f"{args.path}: {sessions} sessions loaded it, {len(rows)} versions seen")
