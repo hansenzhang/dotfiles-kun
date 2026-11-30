@@ -99,7 +99,7 @@ Read every diff a worker merges or pushes. Report what you ran and what you only
 Before a PR merges, or before a local-only branch is called done, two reviewers run in a fresh context, each as an in-process subagent given only the PR number or branch and the brief's link:
 
 - the `pr-polish` reviewer pass, for cruft;
-- `/code-review high` on the same diff, for correctness. pr-polish does not look for bugs.
+- `/code-review high` on the same diff, for correctness. pr-polish does not look for bugs. Give it the commit range (`<main sha>..<head sha>`), not the PR number: on 2026-11-30 a run given the number reviewed the previous merged PR.
 
 Run each in a detached worktree of its own (`git worktree add --detach <scratchpad>/<name> <head sha>`, removed after), never the coordinator's checkout: `/code-review` checks out its target in the directory it runs in, whatever the prompt says. They are short and read-only, so they need no worker of their own; one that dies at a usage limit is started again after the reset. Send their findings to the worker, then rerun the tests on the fixed head. Run `gh pr ready` only when the fixes are committed and pushed. Run `gh pr merge` as a command of its own, with no pipe or `;`, so its allow rule matches. When the captain asks for the same cleanup on two PRs, that request is a missing rule: add it to `pr-polish`.
 
