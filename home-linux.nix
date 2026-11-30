@@ -51,7 +51,8 @@
   # its systemd user unit, so nix only installs the npm launcher once. Then run
   # `t3 service install` and `t3 up --lan --no-connect` on the host, and link it from the Mac
   # with `t3 environment link http://<host>.<tailnet>.ts.net:3773`.
-  # T3 also writes settings.json, so nix only sets the one key that lets the Mac link this host.
+  # T3 also writes settings.json, so nix sets only the keys in the jq filter: the Mac may link this
+  # host, and threads stopped by a usage limit resume when it resets.
   home.activation.t3 = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     if [ ! -x "$HOME/.npm-global/bin/t3" ]; then
       run env PATH="${pkgs.nodejs_26}/bin:$PATH" NPM_CONFIG_PREFIX="$HOME/.npm-global" \
@@ -61,7 +62,7 @@
       f="$HOME/.t3/userdata/settings.json"
       mkdir -p "$(dirname "$f")"
       [ -f "$f" ] || echo "{}" > "$f"
-      ${pkgs.jq}/bin/jq ".linkedEnvironmentsEnabled = true" "$f" > "$f.new" && mv "$f.new" "$f"
+      ${pkgs.jq}/bin/jq ".linkedEnvironmentsEnabled = true | .autoResumeLimitedThreads = true" "$f" > "$f.new" && mv "$f.new" "$f"
     '
   '';
 
