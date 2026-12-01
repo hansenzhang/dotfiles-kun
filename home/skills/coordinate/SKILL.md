@@ -11,22 +11,15 @@ The captain follows from the phone and by attaching to workers. PushNotification
 
 When the project has its own `coordinate-*` skill, load it too. It holds the project's mode, worktree bootstrap, pipeline, deploy and state. This skill holds what is the same in every project.
 
-## Host
+## T3
 
-Workers run on a host, and the host file holds every command that starts, reads, steers, watches and ends one:
-
-- Under T3 Code (the `mcp__t3-code__*` tools are present), read [t3.md](t3.md), unless the captain or the handoff file names rex.
-- Otherwise, read [rex.md](rex.md).
-
-Keep each worker on the host it started on until it ends.
-
-Where this skill says start, read, steer, watch, replace or end a worker, use the host file's command for it.
+Workers run in T3 Code threads. [t3.md](t3.md) holds every command that starts, reads, steers, watches and ends one: where this skill says start, read, steer, watch, replace or end a worker, use its command.
 
 ## State
 
-One coordinator per project at a time. Before starting, check the host for another coordinator on the same project; two coordinators appending to one handoff file overflow it.
+One coordinator per project at a time. Before starting, check T3 for another coordinator on the same project; two coordinators appending to one handoff file overflow it.
 
-One handoff file per project, on the host and outside the repo: `~/.local/share/<project>/coordinator-handoff.md`. It holds what the next coordinator cannot read from the repo, the issues or the skill: what runs now and where, next steps in order, decisions waiting on the captain with a recommendation each, and decisions the captain made this run. When the captain answers, move the item from waiting to made in the same turn. File each follow-up as an issue when you find it, and keep only its number here. List no denied actions: a denial is true for one session. Keep the file under 10 KB: every coordinator reads it whole at start. Rewrite it, never append to it. State for paused work goes to a side file next to it, named in one line of the handoff file and read only when that work resumes. Move history to a dated archive file and running tallies to their issue.
+One handoff file per project, on the machine that holds the checkout and outside the repo: `~/.local/share/<project>/coordinator-handoff.md`. It holds what the next coordinator cannot read from the repo, the issues or the skill: what runs now and where, next steps in order, decisions waiting on the captain with a recommendation each, and decisions the captain made this run. When the captain answers, move the item from waiting to made in the same turn. File each follow-up as an issue when you find it, and keep only its number here. List no denied actions: a denial is true for one session. Keep the file under 10 KB: every coordinator reads it whole at start. Rewrite it, never append to it. State for paused work goes to a side file next to it, named in one line of the handoff file and read only when that work resumes. Move history to a dated archive file and running tallies to their issue.
 
 Decisions go on the issue or into an ADR. Lessons that outlast the session go into a skill, through a commit on a local branch of the repo that holds it, under that repo's `AGENTS.md` push policy. A captain's "merge to main" covers that one merge.
 
@@ -34,8 +27,8 @@ Decisions go on the issue or into an ADR. Lessons that outlast the session go in
 
 1. Read the handoff file and the repo's `AGENTS.md`.
 2. Check CI on the default branch, open issues and open PRs.
-3. Find what still runs: the host's workers, `treehouse status` in each repo for leased worktrees, background monitors, unmerged branches. Watch each running worker first. Report each lease that no running worker and no paused brief holds, with its branch and whether it has unpushed commits, and give the captain the `treehouse return` line for it.
-4. Reconcile the handoff file with what you found. Check each PR it names with `gh pr view <n> --json state,isDraft`, each branch to delete with `git ls-remote --heads origin <branch>` and `git worktree list`, and each worker against the host's list. Check each waiting item against its source (issue state, remote branch, commit on the default branch) and drop the ones already done. Rewrite every line that disagrees before acting on it.
+3. Find what still runs: the project's worker threads, `treehouse status` in each repo for leased worktrees, background monitors, unmerged branches. Watch each running worker first. Report each lease that no running worker and no paused brief holds, with its branch and whether it has unpushed commits, and give the captain the `treehouse return` line for it.
+4. Reconcile the handoff file with what you found. Check each PR it names with `gh pr view <n> --json state,isDraft`, each branch to delete with `git ls-remote --heads origin <branch>` and `git worktree list`, and each worker against the thread list. Check each waiting item against its source (issue state, remote branch, commit on the default branch) and drop the ones already done. Rewrite every line that disagrees before acting on it.
 5. Decide what is reversible and inside the captain's delegation, and post it on the issue. Ask the captain the rest, each with a recommendation, then say what you do next.
 
 ## Ownership
@@ -80,7 +73,7 @@ Every Claude session of the account draws on one 5-hour limit: the coordinator, 
 
 ## Watching
 
-Watch every worker through the host's wake, and work on something else meanwhile. Never run a foreground `sleep` before a check: the harness blocks it. A routine event gets one line to the captain.
+Watch every worker through the wake in t3.md, and work on something else meanwhile. Never run a foreground `sleep` before a check: the harness blocks it. A routine event gets one line to the captain.
 
 ## Research
 
@@ -111,4 +104,4 @@ When the Stop hook (`context-handoff.sh`, wired in `~/.claude/settings.json`) sa
 
 1. Rewrite the handoff file in place, with side files only for paused work (see State).
 2. Move a lesson that will outlast the session into a skill. Prune before adding.
-3. Start the replacement coordinator with the prompt `/coordinate`, as the host file says, and tell the captain where it runs.
+3. Start the replacement coordinator with the prompt `/coordinate`, as t3.md says, and tell the captain where it runs.

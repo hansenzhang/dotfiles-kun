@@ -34,7 +34,7 @@ Count each, and trace it to the file and section of the skill that caused it or 
 
 - **Captain corrections:** the captain repeats an instruction, says "no", "stop", "I said", or does a step the coordinator should have done.
 - **Tool failures:** refused or failed calls (`capability_denied`, auto-mode denials, `InputValidationError`) and retries of the same call.
-- **Missed wakes:** a worker's question or `done` that sat unread until the captain asked; duplicate wakes from stacked monitors.
+- **Missed wakes:** a worker's question or `done` that sat unread until the captain asked; duplicate wakes.
 - **Rule breaks:** a push to `main` here, a second coordinator on one project, a worker started without the turn-end line or question rule, a merge without both reviews, `/code-review` given a PR number, a handoff file over 10 KB or appended to, a lease never returned.
 - **Handoffs:** context lost across a coordinator or worker handoff, a compaction instead of a handoff, a replacement that redid finished work.
 - **Usage limits:** work lost at the 5-hour limit.
@@ -61,11 +61,11 @@ cs rule home/skills/coordinate/SKILL.md '<regex>'          # assistant text
 cs rule home/skills/coordinate/SKILL.md '<regex>' --bash   # Bash commands
 ```
 
-Compare the row of the edit's commit with the row before it. `cs rule` reads only `SKILL.md`; for a change to `t3.md` or `rex.md`, count by hand in the window's sessions. Report a shift as consistent with the edit working, never as proof, and say when a row has fewer than about 20 sessions.
+Compare the row of the edit's commit with the row before it. `cs rule` reads only `SKILL.md`; for a change to `t3.md`, count by hand in the window's sessions. Report a shift as consistent with the edit working, never as proof, and say when a row has fewer than about 20 sessions.
 
 ## 5. The skill files themselves
 
-- Contradictions between `SKILL.md`, `t3.md`, `rex.md` and `home/AGENTS.md`.
+- Contradictions between `SKILL.md`, `t3.md` and `home/AGENTS.md`.
 - Dated facts ("on 2026-11-30 ...") about tool behavior: check whether each still holds, and delete it when the tool changed.
 - Rules no session in the last 4 audits needed: candidates to prune.
 - Lines that break the `writing-for-agents` bar.
@@ -74,7 +74,7 @@ Compare the row of the edit's commit with the row before it. `cs rule` reads onl
 
 Write the report to `~/.local/share/coordinate-audit/<today>.md`:
 
-- **Summary:** sessions read per host and harness, and the top three problems.
+- **Summary:** sessions read per host, and the top three problems.
 - **Last week's edits:** each with its `cs rule` rows and verdict.
 - **Friction:** ranked by count times cost, each with evidence and the file and section it traces to.
 - **Proposed edits:** target file, current text, replacement. Prefer pruning to adding.
