@@ -1,6 +1,6 @@
 # Workers in rex tabs
 
-A command for the captain is a `!` line they type into a tab: one short line with `~` paths.
+A command for the captain is a `!` line they type into a tab: one short line with `~` paths. A copied line that wraps breaks, so put a longer command in a script file and give `! bash <file>`.
 
 One rex session per project, named `<repo>/coordinate`, holds the coordinator and its workers, each in its own tab (a rex window). The captain can attach to any tab. `rex block inspect "$REX_BLOCK" --json` gives your window ID as `.block.window_id`.
 
