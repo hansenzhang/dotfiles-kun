@@ -35,7 +35,7 @@ Decisions go on the issue or into an ADR. Lessons that outlast the session go in
 1. Read the handoff file and the repo's `AGENTS.md`.
 2. Check CI on the default branch, open issues and open PRs.
 3. Find what still runs: the host's workers, `treehouse status` in each repo for leased worktrees, background monitors, unmerged branches. Watch each running worker first. Report each lease that no running worker and no paused brief holds, with its branch and whether it has unpushed commits, and give the captain the `treehouse return` line for it.
-4. Reconcile the handoff file with what you found. Check each PR it names with `gh pr view <n> --json state,isDraft`, each branch to delete with `git ls-remote --heads origin <branch>` and `git worktree list`, and each worker against the host's list. Rewrite every line that disagrees before acting on it.
+4. Reconcile the handoff file with what you found. Check each PR it names with `gh pr view <n> --json state,isDraft`, each branch to delete with `git ls-remote --heads origin <branch>` and `git worktree list`, and each worker against the host's list. Check each waiting item against its source (issue state, remote branch, commit on the default branch) and drop the ones already done. Rewrite every line that disagrees before acting on it.
 5. Decide what is reversible and inside the captain's delegation, and post it on the issue. Ask the captain the rest, each with a recommendation, then say what you do next.
 
 ## Ownership
@@ -73,10 +73,10 @@ A brief covers one phase. When the captain adds a phase, write a new brief and r
 
 ## Usage limits
 
-Every Claude session of the account draws on one 5-hour limit and one weekly limit: the coordinator, each worker and each worker's subagents.
+Every Claude session of the account draws on one 5-hour limit: the coordinator, each worker and each worker's subagents.
 
 - An in-process subagent (Agent tool) dies at the limit with "Agent terminated early" and is never resumed. Start it again after the reset.
-- Cap the workers so both limits hold until the captain's deadline, and tell each worker its cap. Check the weekly share left before starting long Opus runs; when it cannot hold, ask the captain which work to drop.
+- Cap the workers so the 5-hour limit holds, and tell each worker its cap. Leave the weekly limit to the captain unless they name it.
 
 ## Watching
 

@@ -37,10 +37,20 @@ Count each, and trace it to the file and section of the skill that caused it or 
 - **Missed wakes:** a worker's question or `done` that sat unread until the captain asked; duplicate wakes from stacked monitors.
 - **Rule breaks:** a push to `main` here, a second coordinator on one project, a worker started without the turn-end line or question rule, a merge without both reviews, `/code-review` given a PR number, a handoff file over 10 KB or appended to, a lease never returned.
 - **Handoffs:** context lost across a coordinator or worker handoff, a compaction instead of a handoff, a replacement that redid finished work.
-- **Usage limits:** work lost at a limit, workers started past what the weekly limit could hold.
-- **Captain asks:** the same question asked twice, or an ask the captain had to dig out of a worker.
+- **Usage limits:** work lost at the 5-hour limit.
+- **Captain asks:** the same question asked twice, an ask for something already done, or an ask the captain had to dig out of a worker.
 
-Also read each handoff file the sessions used (`~/.local/share/<project>/coordinator-handoff.md`, on the host that ran them) for stale lines and rules that belong in the skill.
+## 3b. Handoff files
+
+Read every handoff file on every host, whether or not a session in the window used it: `ls ~/.local/share/*/coordinator-handoff.md` on desktop, oci and the Mac. Check each line against its source, and count these smells:
+
+- **Stale asks:** a waiting item already done. Check issues with `gh issue view <n> --json state`, branches with `git ls-remote --heads origin <branch>`, and commits with `git branch -r --contains <sha>`. A commit hash that no longer exists was rewritten.
+- **Coordinator work handed to the captain:** branch deletes, issue closes and other reversible steps inside the coordinator's delegation.
+- **Removed rules that survive:** a handoff at a context percentage (the Stop hook replaced it), weekly-limit planning, lists of denied actions. Also search the project `coordinate-*` skills and `~/.claude/projects/*/memory`.
+- **Rules that belong in the skill,** or that restate or contradict it.
+- **Size and shape:** over 10 KB, history or appended sections, paused-work state that belongs in a side file.
+
+Trace each smell to the skill section that let it in, usually State or step 4 of Start of a session. Do not edit a handoff file that a running coordinator owns. List its fixes in the report for that coordinator.
 
 ## 4. Did last week's edits work
 
