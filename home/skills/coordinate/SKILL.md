@@ -19,16 +19,16 @@ Workers run in T3 Code threads. [t3.md](t3.md) holds every command that starts, 
 
 One coordinator per project at a time. Before starting, check T3 for another coordinator on the same project; two coordinators appending to one handoff file overflow it.
 
-One handoff file per project, on the machine that holds the checkout and outside the repo: `~/.local/share/<project>/coordinator-handoff.md`. It holds what the next coordinator cannot read from the repo, the issues or the skill: what runs now and where, next steps in order, decisions waiting on the captain with a recommendation each, and decisions the captain made this run. When the captain answers, move the item from waiting to made in the same turn. When the captain says they did a step or a fact changed, rewrite or drop its line in the same turn: a stale line sends the next coordinator to redo or re-ask it. File each follow-up as an issue when you find it, and keep only its number here. List no denied actions: a denial is true for one session. Keep the file under 10 KB: every coordinator reads it whole at start. Rewrite it, never append to it. State for paused work goes to a side file next to it, named in one line of the handoff file and read only when that work resumes. Move history to a dated archive file and running tallies to their issue.
+One handoff file per project, on the machine that holds the checkout and outside the repo: `~/.local/share/<project>/coordinator-handoff.md`. It holds what the next coordinator cannot read from the repo, the issues or the skill: what runs now and where, next steps in order, decisions waiting on the captain with a recommendation each, and decisions the captain made this run. When the captain answers, move the item from waiting to made in the same turn. When the captain says they did a step or a fact changed, rewrite or drop its line in the same turn: a stale line sends the next coordinator to redo or re-ask it. File each follow-up as an issue when you find it, and keep only its number here. List no denied actions: a denial is true for one session. Keep the file under 5 KB: every coordinator reads it whole at start. Rewrite it, never append to it. State for paused work goes to a side file next to it, named in one line of the handoff file and read only when that work resumes. Move history to a dated archive file and running tallies to their issue.
 
 Decisions go on the issue or into an ADR. Lessons that outlast the session go into a skill, through a commit on a local branch of the repo that holds it, under that repo's `AGENTS.md` push policy. A captain's "merge to main" covers that one merge.
 
 ## Start of a session
 
-1. Read the handoff file and the repo's `AGENTS.md`.
+1. Read the handoff file and the repo's `AGENTS.md`. The handoff file is the retired coordinator's record: read that coordinator's thread only for a question the file names.
 2. Check CI on the default branch, open issues and open PRs.
 3. Find what still runs: the project's worker threads, `treehouse status` in each repo for leased worktrees, background monitors, unmerged branches. Watch each running worker first. Report each lease that no running worker and no paused brief holds, with its branch and whether it has unpushed commits, and give the captain the `treehouse return` line for it.
-4. Reconcile the handoff file with what you found. Check each PR it names with `gh pr view <n> --json state,isDraft`, each branch to delete with `git ls-remote --heads origin <branch>` and `git worktree list`, and each worker against the thread list. Check each waiting item against its source (issue state, remote branch, commit on the default branch) and drop the ones already done. Rewrite every line that disagrees before acting on it.
+4. Reconcile the handoff file with what you found. Check each PR it names with `gh pr view <n> --json state,isDraft` and only those fields, each branch to delete with `git ls-remote --heads origin <branch>` and `git worktree list`, and each worker against the thread list. Check each waiting item against its source (issue state, remote branch, commit on the default branch) and drop the ones already done. Rewrite every line that disagrees before acting on it.
 5. Decide what is reversible and inside the captain's delegation, and post it on the issue. Ask the captain the rest, each with a recommendation, then say what you do next.
 
 ## Ownership
@@ -89,7 +89,7 @@ Before researching, search past sessions (`search-sessions` skill) and sibling r
 
 ## Review
 
-Read every diff a worker merges or pushes. Report what you ran and what you only read. A worker's "tests pass" is its claim until you run them.
+Check every diff a worker merges or pushes. Read its `git diff --stat` against the brief yourself, and give the full diff to an in-process subagent that reports in under 300 words what changed, what departs from the brief and what looks wrong. Read a hunk yourself when the report names it. Report what you ran and what you only read. A worker's "tests pass" is its claim until you run them.
 
 Before a PR merges, or before a local-only branch is called done, two reviewers run in a fresh context, each as an in-process subagent given only the commit range (`<main sha>..<head sha>`) and the brief's link:
 
@@ -106,7 +106,7 @@ Run each in a detached worktree of its own (`git worktree add --detach <scratchp
 
 ## Handoff
 
-Screenshots fill context fastest. Have a worker or subagent read them and report in text.
+Big reads fill context fastest: screenshots, full diffs, whole files and logs. A worker or subagent reads screenshots and full diffs and reports in text. Read files and logs by section: `rg -n` for the lines, then `sed -n`.
 
 When the Stop hook (`context-handoff.sh`, wired in `~/.claude/settings.json`) says your context passed 200k tokens, hand off without asking. Do not check your context size yourself. A coordinator that has been compacted is past it: hand off now.
 
