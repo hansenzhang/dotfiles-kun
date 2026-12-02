@@ -271,5 +271,56 @@ class RuleTest(unittest.TestCase):
             self.rule("home.nix", "x")
 
 
+def call(context, ts, session, msg_id, blocks=()):
+    return event("assistant", list(blocks), ts, session) | {
+        "message": {"id": msg_id, "content": list(blocks),
+                    "usage": {"input_tokens": 2, "cache_creation_input_tokens": 1000,
+                              "cache_read_input_tokens": context - 1002}}}
+
+
+def tool(name, **input):
+    return {"type": "tool_use", "name": name, "input": input}
+
+
+class HandoffTest(unittest.TestCase):
+    def setUp(self):
+        self.archive = Path(tempfile.mkdtemp())
+        self.load = skill_load("/home/me/.claude/skills/coordinate", "Coordinate.", "2026-11-04T10:00:00Z", "a")
+
+    def test_measures_startup_until_the_first_act_and_tokens_past_the_line(self):
+        write(self.archive, "desk/projects/p/a.jsonl", [
+            self.load,
+            call(40_000, "2026-11-04T10:00:01Z", "a", "m1", [tool("Bash", command="gh issue view 3")]),
+            # The same response written as a second event is one call, not two.
+            call(40_000, "2026-11-04T10:00:01Z", "a", "m1", [tool("Read", file_path="x")]),
+            call(60_000, "2026-11-04T10:00:02Z", "a", "m2", [tool("Bash", command="cd x && gh pr merge 4")]),
+            call(160_000, "2026-11-04T10:00:03Z", "a", "m3"),
+            {"type": "system", "subtype": "compact_boundary", "sessionId": "a"},
+            call(210_000, "2026-11-04T10:00:04Z", "a", "m4",
+                 [tool("mcp__t3-code__t3_thread_launch")]),
+        ])
+        summary, (row,) = cs.handoff(self.archive)
+        self.assertEqual(
+            (row["calls"], row["start_ctx"], row["peak_ctx"], row["act_calls"], row["act_tokens"],
+             row["compactions"]), (4, 40_000, 210_000, 1, 20_000, 1))
+        self.assertAlmostEqual(summary["startup_share"], 100_000 / 470_000)
+        self.assertAlmostEqual(summary["above_share"], 370_000 / 470_000)
+        self.assertEqual(summary["reached_threshold"], 1)
+
+    def test_skips_sessions_without_the_skill_and_dedupes_hosts(self):
+        other = skill_load("/home/me/.claude/skills/grilling", "Ask.", "2026-11-04T10:00:00Z", "b")
+        write(self.archive, "desk/projects/p/b.jsonl", [other, call(40_000, "2026-11-04T10:00:01Z", "b", "m1")])
+        first = [self.load, call(40_000, "2026-11-04T10:00:01Z", "a", "m1")]
+        write(self.archive, "mac/projects/p/a.jsonl", first)
+        write(self.archive, "mac-2/projects/p/a.jsonl", first + [call(50_000, "2026-11-04T10:00:02Z", "a", "m2")])
+        summary, rows = cs.handoff(self.archive)
+        self.assertEqual([(r["session"], r["calls"], r["act_calls"]) for r in rows], [("a", 2, None)])
+        self.assertEqual(summary["startup_share"], 0)
+
+    def test_since_filters_by_start_date(self):
+        write(self.archive, "desk/projects/p/a.jsonl", [self.load, call(40_000, "2026-11-04T10:00:01Z", "a", "m1")])
+        self.assertEqual(cs.handoff(self.archive, since="2026-11-05"), (None, []))
+
+
 if __name__ == "__main__":
     unittest.main()

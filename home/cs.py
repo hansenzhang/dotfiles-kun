@@ -5,6 +5,8 @@ cs show HOST:SESSION      print a session's conversation
 cs rule PATH REGEX        per version of home/AGENTS.md or home/skills/NAME/SKILL.md, the
                           sessions that loaded it and their assistant text messages matching REGEX
 cs rule PATH REGEX --bash the same, counting Bash commands that match REGEX
+cs handoff                per session that loaded the coordinate skill, the start-up cost before
+                          its first act and its peak context: what a handoff costs and saves
 """
 import argparse
 import json
@@ -279,9 +281,137 @@ def rule_main(argv):
               f"{row['last'] or '-':10} {row['units']:9} {row['hits']:7} {share:7.1f}")
 
 
+# Calls that change something outside the session: a coordinator's first one ends its start-up.
+ACT_BASH = re.compile(r"(^|[|;&(\s])(gh(-axi)?\s+(issue|pr)\s+(comment|create|edit|close|merge|ready)"
+                      r"|gh(-axi)?\s+label|git\s+push)\b")
+ACT_TOOL = re.compile(r"mcp__t3-code__(t3_thread_launch|t3_thread_send|create_threads|delegate_task"
+                      r"|pull_request_create|pull_request_merge|comment_on_issue|create_issue)$")
+
+
+def is_act(block):
+    if block.get("name") == "Bash":
+        return bool(ACT_BASH.search((block.get("input") or {}).get("command") or ""))
+    return bool(ACT_TOOL.match(block.get("name") or ""))
+
+
+def handoff_session(path, loaded):
+    """(session, start, contexts, first act index, compactions) of a main-thread transcript that
+    loaded the skill, or None. A context is the prompt size of one model call."""
+    session, start, found, contexts, seen, act, compactions = None, None, False, [], set(), None, 0
+    with open(path, errors="replace") as lines:
+        for line in lines:
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(event, dict) or event.get("isSidechain"):
+                continue
+            session = session or event.get("sessionId")
+            start = start or event.get("timestamp")
+            found = found or loaded(event) is not None
+            if event.get("type") == "system" and event.get("subtype") == "compact_boundary":
+                compactions += 1
+            if event.get("type") != "assistant":
+                continue
+            message = event.get("message") or {}
+            usage = message.get("usage")
+            # One API response is written as several events, one per content block.
+            if usage and message.get("id") not in seen:
+                seen.add(message.get("id"))
+                contexts.append(sum(usage.get(k) or 0 for k in (
+                    "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")))
+            if act is None and contexts and any(
+                    isinstance(b, dict) and b.get("type") == "tool_use" and is_act(b)
+                    for b in message.get("content") or []):
+                act = len(contexts) - 1
+    if not (found and session and contexts):
+        return None
+    return session, start or "", contexts, act, compactions
+
+
+def handoff(archive, skill="coordinate", since="", above=150_000, threshold=200_000):
+    """(summary, rows) over the sessions that loaded home/skills/SKILL: what a fresh session
+    spends before its first act, and how much input goes to calls past `above` tokens."""
+    loaded = rule_loader(f"home/skills/{skill}/SKILL.md")
+    sessions = {}
+    for transcript in Path(archive).glob("*/projects/**/*.jsonl"):
+        if "subagents" in transcript.parts:
+            continue
+        found = handoff_session(transcript, loaded)
+        if found and found[1][:10] >= since and len(found[2]) > len(sessions.get(found[0], ("", "", []))[2]):
+            sessions[found[0]] = found
+    rows = []
+    for session, start, contexts, act, compactions in sorted(sessions.values(), key=lambda s: s[1]):
+        rows.append({
+            "session": session, "start": start[:16], "calls": len(contexts),
+            "start_ctx": contexts[0], "peak_ctx": max(contexts),
+            "act_calls": act, "act_tokens": None if act is None else contexts[act] - contexts[0],
+            "input": sum(contexts), "startup_input": sum(contexts[:act + 1]) if act is not None else 0,
+            "above_input": sum(c for c in contexts if c > above), "compactions": compactions})
+    if not rows:
+        return None, rows
+
+    def median(values):
+        values = sorted(v for v in values if v is not None)
+        return values[len(values) // 2] if values else None
+
+    total = sum(r["input"] for r in rows)
+    summary = {
+        "sessions": len(rows), "median_start_ctx": median(r["start_ctx"] for r in rows),
+        "median_peak_ctx": median(r["peak_ctx"] for r in rows),
+        "reached_threshold": sum(r["peak_ctx"] >= threshold for r in rows),
+        "median_act_calls": median(r["act_calls"] for r in rows),
+        "median_act_tokens": median(r["act_tokens"] for r in rows),
+        "median_growth_per_call": median((r["peak_ctx"] - r["start_ctx"]) / r["calls"] for r in rows),
+        "startup_share": sum(r["startup_input"] for r in rows) / total,
+        "above_share": sum(r["above_input"] for r in rows) / total,
+        "compactions": sum(r["compactions"] for r in rows)}
+    return summary, rows
+
+
+def handoff_main(argv):
+    parser = argparse.ArgumentParser(
+        prog="cs handoff", description="What rotating a session costs and saves: for each session "
+        "that loaded a skill, the context it starts with, the calls and tokens before its first act "
+        "(a GitHub write, a push, a T3 thread launch or message), and its peak context.")
+    parser.add_argument("--skill", default="coordinate", help="skill under home/skills (default: coordinate)")
+    parser.add_argument("--since", default="", help="only sessions started on or after YYYY-MM-DD")
+    parser.add_argument("--above", type=int, default=150_000,
+                        help="report the share of input tokens on calls past this context (default 150000)")
+    parser.add_argument("--list", action="store_true", help="print one row per session")
+    args = parser.parse_args(argv)
+    threshold = int(os.environ.get("CONTEXT_HANDOFF_TOKENS", 200_000))
+    summary, rows = handoff(ARCHIVE, args.skill, args.since, args.above, threshold)
+    if not rows:
+        sys.exit(f"no session loaded the {args.skill} skill")
+    if args.list:
+        print(f"{'session':36} {'start':16} {'calls':>5} {'start':>6} {'peak':>6} {'act@':>4} {'act+tok':>7} {'compact':>7}")
+        for r in rows:
+            act = "-" if r["act_calls"] is None else r["act_calls"]
+            tok = "-" if r["act_tokens"] is None else f"{r['act_tokens'] // 1000}k"
+            print(f"{r['session']:36} {r['start']:16} {r['calls']:5} {r['start_ctx'] // 1000:5}k "
+                  f"{r['peak_ctx'] // 1000:5}k {act:>4} {tok:>7} {r['compactions']:7}")
+        print()
+    s = summary
+    print(f"{s['sessions']} sessions loaded the {args.skill} skill{' since ' + args.since if args.since else ''}")
+    print(f"start context, median:           {s['median_start_ctx'] // 1000}k")
+    print(f"peak context, median:            {s['median_peak_ctx'] // 1000}k "
+          f"({s['reached_threshold']} reached the {threshold // 1000}k handoff threshold)")
+    print(f"growth per call, median:         {s['median_growth_per_call'] / 1000:.1f}k")
+    if s["median_act_calls"] is not None:
+        print(f"before the first act, median:    {s['median_act_calls']} calls, "
+              f"{s['median_act_tokens'] // 1000}k tokens added")
+    print(f"input tokens before first acts:  {100 * s['startup_share']:.0f}%")
+    print(f"input tokens on calls past {args.above // 1000}k: {100 * s['above_share']:.0f}%")
+    print(f"compactions:                     {s['compactions']}")
+
+
 def main():
     if sys.argv[1:2] == ["rule"]:
         rule_main(sys.argv[2:])
+        return
+    if sys.argv[1:2] == ["handoff"]:
+        handoff_main(sys.argv[2:])
         return
     if sys.argv[1:2] == ["show"]:
         parser = argparse.ArgumentParser(prog="cs show")
