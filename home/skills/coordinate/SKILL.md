@@ -48,6 +48,8 @@ A brief is cut from a spec issue that states the user's end-to-end flow. A brief
 
 A brief covers one phase. When the captain adds a phase, write a new brief and replace the worker for it; a running brief keeps its phase.
 
+A brief holds the decisions still in force and the open round. When a round's commit lands, cut its section: the commit body is the record. Every fresh worker rereads the whole brief.
+
 - **Decisions:** every choice the worker would otherwise stop to ask about. Mark which are the captain's and which are yours, and tell the captain yours.
 - **Facts:** what the worker cannot find by looking: the captain's words, text from other repos, where data lives.
 - **Acceptance:** checks the worker can run itself. Name what stays unverified. A brief that ends in a PR includes the `pr-polish` author pass, opens the PR with `--draft`, and commits each review fix as it is made, so a usage limit loses no work.
@@ -94,7 +96,13 @@ Before a PR merges, or before a local-only branch is called done, two reviewers 
 - the `pr-polish` reviewer pass, for cruft;
 - `/code-review high` on the same diff, for correctness. pr-polish does not look for bugs. Given a PR number, `/code-review` can review the previous merged PR instead, so give it the commit range.
 
-Run each in a detached worktree of its own (`git worktree add --detach <scratchpad>/<name> <head sha>`, removed after), never the coordinator's checkout: `/code-review` checks out its target in the directory it runs in, whatever the prompt says. An in-process subagent's shell returns to the coordinator's checkout between calls, so it can detach that checkout anyway: after each review, run `git status -sb` there and switch back to the default branch. They are short and read-only, so they need no worker of their own; one that dies at a usage limit is started again after the reset. Send their findings to the worker, then rerun the tests on the fixed head. Run `gh pr ready` only when the fixes are committed and pushed. Run `gh pr merge` as a command of its own, with no pipe or `;`, so its allow rule matches. When the captain asks for the same cleanup on two PRs, that request is a missing rule: add it to `pr-polish`.
+Each reviewer tags every finding: introduced by the range, made worse by it, or pre-existing on the default branch. Pre-existing findings become follow-up issues, not worker tasks. A fix may change default-branch code only when the feature needs it, and the brief says so.
+
+Each review round's fixes go in one new commit on top (`fix(<ticket>): review <n> findings`), never amended into earlier commits, so the captain sees each round's diff. The next round reviews only that commit's range. The captain rewrites history at the end if they want.
+
+The loop ends after a round finds no introduced bug: the worker applies the accepted cleanups and no new round runs for them. Decline a cleanup whose fix restructures code the feature only calls. Late rounds without bugs tend to review their own refactors.
+
+Run each in a detached worktree of its own (`git worktree add --detach <scratchpad>/<name> <head sha>`, removed after), never the coordinator's checkout: `/code-review` checks out its target in the directory it runs in, whatever the prompt says. An in-process subagent's shell returns to the coordinator's checkout between calls, so it can detach that checkout anyway: after each review, run `git status -sb` there and switch back to the default branch. They are short and read-only, so they need no worker of their own; one that dies at a usage limit is started again after the reset. Send their findings to the worker, then check the worker's test results for the fixed head. Rerun only a check that is missing, failed or ran on uncommitted changes; the project's `coordinate-*` skill names where checks are logged by commit. Reruns on the same commit cost lock time and found nothing in 10 tries. Run `gh pr ready` only when the fixes are committed and pushed. Run `gh pr merge` as a command of its own, with no pipe or `;`, so its allow rule matches. When the captain asks for the same cleanup on two PRs, that request is a missing rule: add it to `pr-polish`.
 
 ## Handoff
 
