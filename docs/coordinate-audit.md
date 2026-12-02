@@ -52,6 +52,18 @@ Read every handoff file on every host, whether or not a session in the window us
 
 Trace each smell to the skill section that let it in, usually State or step 4 of Start of a session. Do not edit a handoff file that a running coordinator owns. List its fixes in the report for that coordinator.
 
+## 3c. Handoff cost
+
+```sh
+cs handoff --since <window start>          # add --list for one row per session
+```
+
+It reports, over the coordinator sessions in the window, the median start context, the calls and tokens before the first act, the share of input tokens spent before first acts and on calls past 150k, and compactions. Compare each number with the last report's:
+
+- Start context or calls before the first act going up: the handoff file or the start-of-session steps grew. Trace it to State or Start of a session.
+- Compactions: a session ran past the Stop hook. Find out why it did not hand off.
+- Before changing the handoff threshold, run a trial: set `CONTEXT_HANDOFF_TOKENS` for some sessions, then compare their rows (and the captain corrections from section 3) with sessions at the default.
+
 ## 4. Did last week's edits work
 
 For each edit in the last report, run its regex:
@@ -74,7 +86,7 @@ Compare the row of the edit's commit with the row before it. `cs rule` reads onl
 
 Write the report to `~/.local/share/coordinate-audit/<today>.md`:
 
-- **Summary:** sessions read per host, and the top three problems.
+- **Summary:** sessions read per host, the `cs handoff` numbers, and the top three problems.
 - **Last week's edits:** each with its `cs rule` rows and verdict.
 - **Friction:** ranked by count times cost, each with evidence and the file and section it traces to.
 - **Proposed edits:** target file, current text, replacement. Prefer pruning to adding.
