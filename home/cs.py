@@ -380,7 +380,7 @@ def handoff_main(argv):
                         help="report the share of input tokens on calls past this context (default 150000)")
     parser.add_argument("--list", action="store_true", help="print one row per session")
     args = parser.parse_args(argv)
-    threshold = int(os.environ.get("CONTEXT_HANDOFF_TOKENS", 300_000))
+    threshold = int(os.environ.get("CONTEXT_HANDOFF_TOKENS", 250_000))
     summary, rows = handoff(ARCHIVE, args.skill, args.since, args.above, threshold)
     if not rows:
         sys.exit(f"no session loaded the {args.skill} skill")

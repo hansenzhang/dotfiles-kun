@@ -4,7 +4,7 @@
 # The agent never has to check its own context size.
 set -euo pipefail
 
-threshold=${CONTEXT_HANDOFF_TOKENS:-300000}
+threshold=${CONTEXT_HANDOFF_TOKENS:-250000}
 
 input=$(cat)
 session=$(jq -r '.session_id // empty' <<<"$input")

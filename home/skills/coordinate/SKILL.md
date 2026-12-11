@@ -155,7 +155,7 @@ A subagent's shell returns to your checkout between calls and can detach it: swi
 
 ## Handoff
 
-Hand off without asking when the Stop hook (`context-handoff.sh`, wired in `~/.claude/settings.json`) says your context passed 300k tokens. Leave measuring your context to the hook.
+Hand off without asking when the Stop hook (`context-handoff.sh`, wired in `~/.claude/settings.json`) says your context passed 250k tokens. Leave measuring your context to the hook.
 
 After a compaction, and at your first turn of each day, load this skill and the project's `coordinate-*` skill again with the Skill tool and reread the handoff file before you act: a compaction drops the worker prompt, and the skills change while you run.
 
