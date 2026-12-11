@@ -4,7 +4,7 @@
 # The agent never has to check its own context size.
 set -euo pipefail
 
-threshold=${CONTEXT_HANDOFF_TOKENS:-200000}
+threshold=${CONTEXT_HANDOFF_TOKENS:-250000}
 
 input=$(cat)
 session=$(jq -r '.session_id // empty' <<<"$input")
@@ -25,5 +25,5 @@ mkdir -p "$marker_dir"
 touch "$marker_dir/$session"
 jq -n --arg k "$((used / 1000))" '{
   decision: "block",
-  reason: "Context is at \($k)k tokens, past the handoff threshold. A coordinator or a worker on a brief hands off now, as the coordinate skill says. Any other session tells the user the context size in one line and stops."
+  reason: "Context is at \($k)k tokens, past the handoff threshold. A coordinator hands off now, as the Handoff section of the coordinate skill says. A worker on a brief does not load that skill: it writes a handoff in its brief (done with commit hashes, next step, what failed), sends its turn-end line as \"<label>: done - handoff at \($k)k, see the brief\", and takes no new task. Any other session tells the user the context size in one line and stops."
 }'
