@@ -84,7 +84,8 @@ in
     casks = [
       "wezterm"
       "claude-code"
-      "firefox" 
+      "firefox"
+      "karabiner-elements" # key remaps for the CHERRY keyboard; rules in home/.config/karabiner
     ];
   };
 }

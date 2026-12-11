@@ -18,3 +18,6 @@ practice.md
 
 # python test runs
 __pycache__/
+
+# Karabiner-Elements rewrites a backup of karabiner.json on every change
+home/.config/karabiner/automatic_backups/

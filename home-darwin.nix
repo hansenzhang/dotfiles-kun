@@ -75,4 +75,7 @@ in
 
   home.file.".config/wezterm".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/wezterm";
+  # Whole directory, not the file: Karabiner rewrites karabiner.json atomically and would break a file symlink.
+  home.file.".config/karabiner".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.config/karabiner";
 }
